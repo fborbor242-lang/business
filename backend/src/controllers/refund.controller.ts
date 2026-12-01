@@ -107,10 +107,11 @@ export async function reviewRefund(req: AuthRequest, res: Response): Promise<voi
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      const newStatus = action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
       const updated = await tx.refund.update({
         where: { id },
         data: {
-          status: action,
+          status: newStatus as 'APPROVED' | 'REJECTED',
           approvedById: req.user!.userId,
           reviewedAt: new Date(),
           notes: notes || refund.notes,
