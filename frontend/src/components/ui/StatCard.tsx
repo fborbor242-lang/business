@@ -11,7 +11,7 @@ interface Props {
 }
 
 const colors = {
-  blue: 'bg-brand-50 text-brand-600',
+  blue: 'bg-cyan-50 text-cyan-600',
   cyan: 'bg-cyan-50 text-cyan-600',
   green: 'bg-emerald-50 text-emerald-600',
   red: 'bg-red-50 text-red-600',
@@ -21,7 +21,7 @@ const colors = {
 
 export default function StatCard({ label, value, sub, icon, color = 'blue', trend }: Props) {
   return (
-    <div className="stat-card">
+    <div className="stat-card border-l-4 border-cyan-400">
       <div className="flex items-start justify-between">
         <span className="stat-label">{label}</span>
         {icon && (
@@ -30,7 +30,7 @@ export default function StatCard({ label, value, sub, icon, color = 'blue', tren
           </div>
         )}
       </div>
-      <div className="stat-value">{value}</div>
+      <div className="stat-value text-cyan-700">{value}</div>
       {sub && <div className="text-xs text-slate-500">{sub}</div>}
       {trend && (
         <div className={clsx('text-xs font-medium', trend.positive ? 'text-emerald-600' : 'text-red-500')}>
