@@ -1,0 +1,755 @@
+// Hamazalo Enterprise — Prisma Schema
+// PostgreSQL + Prisma ORM
+// All monetary values stored as Decimal(20,4) for precision
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum UserRole {
+  ADMIN
+  CASHIER
+}
+
+enum Currency {
+  LRD
+  USD
+}
+
+enum PaymentMethod {
+  CASH
+  MOBILE_MONEY
+}
+
+enum PaymentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum StockMovementType {
+  PURCHASE_RECEIVED
+  SALE
+  SALE_REFUND
+  PRODUCTION_INPUT
+  PRODUCTION_OUTPUT
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+  DAMAGED
+  EXPIRED
+  OPENING_STOCK
+  TRANSFER
+}
+
+enum SaleType {
+  RETAIL
+  WHOLESALE
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PurchaseStatus {
+  DRAFT
+  ORDERED
+  PARTIAL
+  RECEIVED
+  CANCELLED
+}
+
+enum ProductType {
+  WATER
+  KOOLAID_FINISHED
+  KOOLAID_RAW
+  OTHER
+}
+
+enum WaterUnit {
+  SACK
+  PLASTIC
+}
+
+enum WaterTemperature {
+  COLD
+  HOT
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+  REVIEWED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  APPROVE
+  REJECT
+  ADJUST
+}
+
+// ============================================================
+// COMPANY SETTINGS
+// ============================================================
+
+model CompanySettings {
+  id                String   @id @default(uuid())
+  businessName      String   @default("Hamazalo Enterprise")
+  location          String   @default("Neezoe Chinese Cold Storage Junction")
+  phone             String   @default("+231886369536")
+  country           String   @default("Liberia")
+  currency          Currency @default(LRD)
+  secondaryCurrency Currency @default(USD)
+  logoUrl           String?
+  receiptHeader     String?
+  receiptFooter     String?
+  taxEnabled        Boolean  @default(false)
+  taxRate           Decimal  @default(0) @db.Decimal(5, 4)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Exchange rate settings
+  exchangeRates ExchangeRate[]
+}
+
+model ExchangeRate {
+  id         String          @id @default(uuid())
+  fromCurrency Currency
+  toCurrency  Currency
+  rate        Decimal         @db.Decimal(20, 4)
+  effectiveAt DateTime        @default(now())
+  createdBy   String
+  notes       String?
+  createdAt   DateTime        @default(now())
+
+  company   CompanySettings @relation(fields: [companyId], references: [id])
+  companyId String
+
+  @@index([fromCurrency, toCurrency, effectiveAt])
+}
+
+// ============================================================
+// USERS
+// ============================================================
+
+model User {
+  id           String    @id @default(uuid())
+  username     String    @unique
+  email        String    @unique
+  passwordHash String
+  role         UserRole
+  firstName    String
+  lastName     String
+  phone        String?
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  sales            Sale[]
+  shifts           CashierShift[]
+  auditLogs        AuditLog[]       @relation("AuditUser")
+  approvedRefunds  Refund[]         @relation("RefundApprover")
+  productions      KoolaidProduction[]
+  stockAdjustments StockAdjustment[]
+  expenses         Expense[]
+  purchases        Purchase[]
+
+  @@index([username])
+  @@index([role])
+}
+
+// ============================================================
+// PRODUCT CATEGORIES
+// ============================================================
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products Product[]
+}
+
+// ============================================================
+// SUPPLIERS
+// ============================================================
+
+model Supplier {
+  id          String    @id @default(uuid())
+  name        String
+  contactName String?
+  phone       String?
+  email       String?
+  address     String?
+  notes       String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Financial
+  totalOwed    Decimal @default(0) @db.Decimal(20, 4)
+  totalPaid    Decimal @default(0) @db.Decimal(20, 4)
+  balanceLRD   Decimal @default(0) @db.Decimal(20, 4)
+  balanceUSD   Decimal @default(0) @db.Decimal(20, 4)
+
+  purchases       Purchase[]
+  payments        SupplierPayment[]
+  koolaidPurchases KoolaidCartonPurchase[]
+}
+
+// ============================================================
+// PRODUCTS
+// ============================================================
+
+model Product {
+  id               String      @id @default(uuid())
+  name             String
+  code             String?     @unique
+  barcode          String?
+  productType      ProductType @default(OTHER)
+  categoryId       String?
+  description      String?
+  imageUrl         String?
+  isActive         Boolean     @default(true)
+
+  // Pricing
+  purchasePrice    Decimal @default(0) @db.Decimal(20, 4)
+  retailPrice      Decimal @default(0) @db.Decimal(20, 4)
+  wholesalePrice   Decimal @default(0) @db.Decimal(20, 4)
+  currency         Currency @default(LRD)
+
+  // Stock
+  stockQuantity    Decimal @default(0) @db.Decimal(20, 4)
+  minStockLevel    Decimal @default(0) @db.Decimal(20, 4)
+  unit             String  @default("unit")
+  allowNegativeStock Boolean @default(false)
+
+  // Costing (weighted average)
+  averageCost      Decimal @default(0) @db.Decimal(20, 4)
+
+  // Water-specific
+  isWater          Boolean @default(false)
+  waterUnit        WaterUnit?
+  plasticPrice     Decimal? @db.Decimal(20, 4)
+  coldSackPrice    Decimal? @db.Decimal(20, 4)
+  hotSackPrice     Decimal? @db.Decimal(20, 4)
+  plasticsPerSack  Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  category         Category?         @relation(fields: [categoryId], references: [id])
+  saleItems        SaleItem[]
+  stockMovements   StockMovement[]
+  purchaseItems    PurchaseItem[]
+  koolaidBottleConfigs KoolaidBottleConfig[]
+
+  @@index([productType])
+  @@index([isActive])
+}
+
+// ============================================================
+// KOOL-AID CONFIGURATION
+// ============================================================
+
+model KoolaidFlavour {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cartonPurchases KoolaidCartonPurchase[]
+  productions     KoolaidProduction[]
+  rawInventory    KoolaidRawInventory?
+}
+
+model KoolaidBottleConfig {
+  id          String   @id @default(uuid())
+  name        String   // e.g. "250ml Bottle", "500ml Bottle"
+  type        String   // "BOTTLE" or "SACHET"
+  size        String?
+  retailPrice Decimal  @db.Decimal(20, 4)
+  wholesalePrice Decimal @default(0) @db.Decimal(20, 4)
+  currency    Currency @default(LRD)
+  isActive    Boolean  @default(true)
+  productId   String?  // Links to finished product inventory
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  product      Product? @relation(fields: [productId], references: [id])
+  productionOutputs KoolaidProductionOutput[]
+}
+
+// ============================================================
+// KOOL-AID PURCHASE (RAW MATERIAL — CARTONS)
+// ============================================================
+
+model KoolaidCartonPurchase {
+  id               String   @id @default(uuid())
+  referenceNumber  String   @unique @default(uuid())
+  flavourId        String
+  supplierId       String?
+  numberOfCartons  Int
+  packetsPerCarton Int
+  totalPackets     Int
+  purchasePrice    Decimal  @db.Decimal(20, 4)
+  currency         Currency @default(LRD)
+  purchaseDate     DateTime
+  notes            String?
+  createdBy        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  flavour   KoolaidFlavour @relation(fields: [flavourId], references: [id])
+  supplier  Supplier?      @relation(fields: [supplierId], references: [id])
+
+  @@index([flavourId])
+  @@index([purchaseDate])
+}
+
+// Raw powder packet inventory per flavour
+model KoolaidRawInventory {
+  id              String   @id @default(uuid())
+  flavourId       String   @unique
+  packetsOnHand   Int      @default(0)
+  totalReceived   Int      @default(0)
+  totalConsumed   Int      @default(0)
+  updatedAt       DateTime @updatedAt
+
+  flavour KoolaidFlavour @relation(fields: [flavourId], references: [id])
+}
+
+// (KoolaidRawInventory relation handled above)
+
+// ============================================================
+// KOOL-AID PRODUCTION
+// ============================================================
+
+model KoolaidProduction {
+  id              String   @id @default(uuid())
+  batchNumber     String   @unique
+  flavourId       String
+  productionDate  DateTime
+  packetsUsed     Int
+  waterQuantityL  Decimal? @db.Decimal(10, 4)
+  waterCost       Decimal? @db.Decimal(20, 4)
+  packagingCost   Decimal? @db.Decimal(20, 4)
+  totalCost       Decimal  @default(0) @db.Decimal(20, 4)
+  damagedOutput   Int      @default(0)
+  notes           String?
+  producedById    String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  flavour    KoolaidFlavour          @relation(fields: [flavourId], references: [id])
+  producedBy User                    @relation(fields: [producedById], references: [id])
+  outputs    KoolaidProductionOutput[]
+
+  @@index([flavourId])
+  @@index([productionDate])
+}
+
+model KoolaidProductionOutput {
+  id           String   @id @default(uuid())
+  productionId String
+  configId     String
+  quantity     Int
+  unitCost     Decimal? @db.Decimal(20, 4)
+  createdAt    DateTime @default(now())
+
+  production KoolaidProduction   @relation(fields: [productionId], references: [id])
+  config     KoolaidBottleConfig @relation(fields: [configId], references: [id])
+}
+
+// ============================================================
+// CUSTOMERS
+// ============================================================
+
+model Customer {
+  id          String   @id @default(uuid())
+  name        String
+  phone       String?
+  email       String?
+  address     String?
+  creditLimit Decimal  @default(0) @db.Decimal(20, 4)
+  isActive    Boolean  @default(true)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Balance tracking
+  totalDebtLRD    Decimal @default(0) @db.Decimal(20, 4)
+  totalDebtUSD    Decimal @default(0) @db.Decimal(20, 4)
+  totalPaidLRD    Decimal @default(0) @db.Decimal(20, 4)
+  totalPaidUSD    Decimal @default(0) @db.Decimal(20, 4)
+
+  sales    Sale[]
+  payments DebtPayment[]
+
+  @@index([name])
+}
+
+// ============================================================
+// SALES AND POS
+// ============================================================
+
+model Sale {
+  id              String        @id @default(uuid())
+  saleNumber      String        @unique
+  customerId      String?
+  cashierId       String
+  shiftId         String?
+  saleType        SaleType      @default(RETAIL)
+  currency        Currency      @default(LRD)
+  subtotal        Decimal       @db.Decimal(20, 4)
+  discountAmount  Decimal       @default(0) @db.Decimal(20, 4)
+  taxAmount       Decimal       @default(0) @db.Decimal(20, 4)
+  total           Decimal       @db.Decimal(20, 4)
+  amountPaid      Decimal       @default(0) @db.Decimal(20, 4)
+  balance         Decimal       @default(0) @db.Decimal(20, 4)
+  paymentMethod   PaymentMethod @default(CASH)
+  paymentStatus   PaymentStatus @default(PAID)
+  isCredit        Boolean       @default(false)
+  notes           String?
+  saleDate        DateTime      @default(now())
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  customer   Customer?     @relation(fields: [customerId], references: [id])
+  cashier    User          @relation(fields: [cashierId], references: [id])
+  shift      CashierShift? @relation(fields: [shiftId], references: [id])
+  items      SaleItem[]
+  refunds    Refund[]
+  debtPayments DebtPayment[]
+
+  @@index([saleDate])
+  @@index([cashierId])
+  @@index([customerId])
+  @@index([saleNumber])
+}
+
+model SaleItem {
+  id              String    @id @default(uuid())
+  saleId          String
+  productId       String
+  quantity        Decimal   @db.Decimal(20, 4)
+  unit            String    @default("unit")
+  unitPrice       Decimal   @db.Decimal(20, 4)
+  costPrice       Decimal   @default(0) @db.Decimal(20, 4)
+  discountAmount  Decimal   @default(0) @db.Decimal(20, 4)
+  lineTotal       Decimal   @db.Decimal(20, 4)
+  saleType        SaleType  @default(RETAIL)
+  // Water-specific
+  waterTemperature WaterTemperature?
+  createdAt       DateTime  @default(now())
+
+  sale    Sale    @relation(fields: [saleId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+}
+
+// ============================================================
+// DEBT PAYMENTS
+// ============================================================
+
+model DebtPayment {
+  id            String        @id @default(uuid())
+  customerId    String
+  saleId        String?
+  amount        Decimal       @db.Decimal(20, 4)
+  currency      Currency      @default(LRD)
+  paymentMethod PaymentMethod @default(CASH)
+  paidAt        DateTime      @default(now())
+  notes         String?
+  receivedBy    String
+  createdAt     DateTime      @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  sale     Sale?    @relation(fields: [saleId], references: [id])
+
+  @@index([customerId])
+  @@index([paidAt])
+}
+
+// ============================================================
+// REFUNDS
+// ============================================================
+
+model Refund {
+  id              String       @id @default(uuid())
+  refundNumber    String       @unique
+  saleId          String
+  requestedById   String
+  approvedById    String?
+  status          RefundStatus @default(PENDING)
+  reason          String
+  currency        Currency     @default(LRD)
+  refundAmount    Decimal      @db.Decimal(20, 4)
+  paymentMethod   PaymentMethod?
+  isResellable    Boolean      @default(false)
+  notes           String?
+  requestedAt     DateTime     @default(now())
+  reviewedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  sale        Sale  @relation(fields: [saleId], references: [id])
+  approvedBy  User? @relation("RefundApprover", fields: [approvedById], references: [id])
+
+  items RefundItem[]
+
+  @@index([saleId])
+  @@index([status])
+}
+
+model RefundItem {
+  id         String  @id @default(uuid())
+  refundId   String
+  saleItemId String
+  quantity   Decimal @db.Decimal(20, 4)
+  unitPrice  Decimal @db.Decimal(20, 4)
+  lineTotal  Decimal @db.Decimal(20, 4)
+
+  refund Refund @relation(fields: [refundId], references: [id])
+}
+
+// ============================================================
+// PURCHASES
+// ============================================================
+
+model Purchase {
+  id              String         @id @default(uuid())
+  purchaseNumber  String         @unique
+  supplierId      String?
+  status          PurchaseStatus @default(DRAFT)
+  currency        Currency       @default(LRD)
+  subtotal        Decimal        @db.Decimal(20, 4)
+  total           Decimal        @db.Decimal(20, 4)
+  amountPaid      Decimal        @default(0) @db.Decimal(20, 4)
+  balance         Decimal        @default(0) @db.Decimal(20, 4)
+  purchaseDate    DateTime
+  expectedDate    DateTime?
+  receivedDate    DateTime?
+  notes           String?
+  createdById     String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  supplier  Supplier? @relation(fields: [supplierId], references: [id])
+  createdBy User      @relation(fields: [createdById], references: [id])
+  items     PurchaseItem[]
+  payments  SupplierPayment[]
+
+  @@index([purchaseDate])
+  @@index([supplierId])
+}
+
+model PurchaseItem {
+  id              String   @id @default(uuid())
+  purchaseId      String
+  productId       String
+  orderedQty      Decimal  @db.Decimal(20, 4)
+  receivedQty     Decimal  @default(0) @db.Decimal(20, 4)
+  unitCost        Decimal  @db.Decimal(20, 4)
+  lineTotal       Decimal  @db.Decimal(20, 4)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id])
+  product  Product  @relation(fields: [productId], references: [id])
+}
+
+model SupplierPayment {
+  id           String        @id @default(uuid())
+  supplierId   String
+  purchaseId   String?
+  amount       Decimal       @db.Decimal(20, 4)
+  currency     Currency      @default(LRD)
+  paymentMethod PaymentMethod @default(CASH)
+  paidAt       DateTime      @default(now())
+  notes        String?
+  paidById     String
+  createdAt    DateTime      @default(now())
+
+  supplier Supplier  @relation(fields: [supplierId], references: [id])
+  purchase Purchase? @relation(fields: [purchaseId], references: [id])
+}
+
+// ============================================================
+// EXPENSES
+// ============================================================
+
+model ExpenseCategory {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  expenses Expense[]
+}
+
+model Expense {
+  id          String        @id @default(uuid())
+  categoryId  String
+  description String
+  amount      Decimal       @db.Decimal(20, 4)
+  currency    Currency      @default(LRD)
+  paymentMethod PaymentMethod @default(CASH)
+  expenseDate DateTime
+  reference   String?
+  notes       String?
+  attachmentUrl String?
+  recordedById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  category   ExpenseCategory @relation(fields: [categoryId], references: [id])
+  recordedBy User            @relation(fields: [recordedById], references: [id])
+
+  @@index([expenseDate])
+  @@index([categoryId])
+}
+
+// ============================================================
+// STOCK MOVEMENTS (ledger)
+// ============================================================
+
+model StockMovement {
+  id          String            @id @default(uuid())
+  productId   String
+  movementType StockMovementType
+  quantity    Decimal           @db.Decimal(20, 4)
+  balanceBefore Decimal         @db.Decimal(20, 4)
+  balanceAfter  Decimal         @db.Decimal(20, 4)
+  unitCost    Decimal?          @db.Decimal(20, 4)
+  referenceType String?
+  referenceId  String?
+  notes       String?
+  createdAt   DateTime          @default(now())
+  createdBy   String?
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([movementType])
+  @@index([createdAt])
+}
+
+// ============================================================
+// STOCK ADJUSTMENTS
+// ============================================================
+
+model StockAdjustment {
+  id          String   @id @default(uuid())
+  productId   String
+  adjustmentType String // "COUNT", "DAMAGED", "EXPIRED", "CORRECTION"
+  quantityBefore Decimal @db.Decimal(20, 4)
+  quantityAfter  Decimal @db.Decimal(20, 4)
+  difference     Decimal @db.Decimal(20, 4)
+  reason         String
+  reference      String?
+  adjustedById   String
+  adjustedAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  adjustedBy User @relation(fields: [adjustedById], references: [id])
+
+  @@index([productId])
+  @@index([adjustedAt])
+}
+
+// ============================================================
+// CASHIER SHIFTS
+// ============================================================
+
+model CashierShift {
+  id               String      @id @default(uuid())
+  cashierId        String
+  status           ShiftStatus @default(OPEN)
+  openedAt         DateTime    @default(now())
+  closedAt         DateTime?
+  reviewedAt       DateTime?
+  reviewedById     String?
+
+  // Opening balances
+  openingCashLRD   Decimal @default(0) @db.Decimal(20, 4)
+  openingCashUSD   Decimal @default(0) @db.Decimal(20, 4)
+
+  // Computed at close
+  cashSalesLRD     Decimal @default(0) @db.Decimal(20, 4)
+  cashSalesUSD     Decimal @default(0) @db.Decimal(20, 4)
+  mobileMoneyLRD   Decimal @default(0) @db.Decimal(20, 4)
+  mobileMoneyUSD   Decimal @default(0) @db.Decimal(20, 4)
+  debtPaymentsLRD  Decimal @default(0) @db.Decimal(20, 4)
+  debtPaymentsUSD  Decimal @default(0) @db.Decimal(20, 4)
+  refundsLRD       Decimal @default(0) @db.Decimal(20, 4)
+  refundsUSD       Decimal @default(0) @db.Decimal(20, 4)
+  expensesLRD      Decimal @default(0) @db.Decimal(20, 4)
+  expensesUSD      Decimal @default(0) @db.Decimal(20, 4)
+
+  // Expected vs actual
+  expectedClosingLRD Decimal @default(0) @db.Decimal(20, 4)
+  expectedClosingUSD Decimal @default(0) @db.Decimal(20, 4)
+  actualClosingLRD   Decimal @default(0) @db.Decimal(20, 4)
+  actualClosingUSD   Decimal @default(0) @db.Decimal(20, 4)
+  differenceLRD      Decimal @default(0) @db.Decimal(20, 4)
+  differenceUSD      Decimal @default(0) @db.Decimal(20, 4)
+
+  notes    String?
+  cashier  User    @relation(fields: [cashierId], references: [id])
+  sales    Sale[]
+
+  @@index([cashierId])
+  @@index([status])
+  @@index([openedAt])
+}
+
+// ============================================================
+// AUDIT LOGS
+// ============================================================
+
+model AuditLog {
+  id           String      @id @default(uuid())
+  userId       String
+  action       AuditAction
+  entity       String
+  entityId     String?
+  previousValue Json?
+  newValue      Json?
+  reason        String?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime    @default(now())
+
+  user User @relation("AuditUser", fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([entity])
+  @@index([createdAt])
+}

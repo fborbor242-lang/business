@@ -1,0 +1,179 @@
+# Hamazalo Enterprise — Business Management System
+
+A full-stack, online-only business management system for Hamazalo Enterprise, Liberia.
+
+## Business Information
+
+- **Name:** Hamazalo Enterprise
+- **Location:** Neezoe Chinese Cold Storage Junction, Liberia
+- **Phone:** +231886369536
+- **Primary Currency:** Liberian Dollar (LRD)
+- **Secondary Currency:** US Dollar (USD)
+- **Business type:** Retail and wholesale beverage shop
+
+## Features
+
+- **Point of Sale** — Retail and wholesale sales, water (plastic/sack, cold/hot), Kool-Aid finished products
+- **Kool-Aid Management** — Carton purchasing, production batches (bottles + sachets in one batch), raw/finished inventory tracking
+- **Inventory** — Full product management with weighted average costing, stock movements ledger, low-stock alerts
+- **Customers & Debts** — Credit sales, partial payments, customer statements
+- **Suppliers & Purchases** — Purchase orders, partial receiving, supplier balances
+- **Expenses** — Categorized expense recording
+- **Refunds** — Cashier requests, admin approval, selective restocking
+- **Cashier Shifts** — Cash reconciliation (LRD and USD tracked separately)
+- **Financial Management** — LRD/USD never mixed without explicit conversion, exchange rate history
+- **Dashboard** — Real-time statistics from live database data
+- **Reports** — Sales, profit, inventory valuation, Kool-Aid, customer debts, cashier performance
+- **Audit Log** — All important actions logged with before/after values
+- **User Roles** — Administrator and Cashier with backend-enforced permissions
+
+## Tech Stack
+
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Hook Form, Zod
+- **Backend:** Node.js, Express.js, TypeScript, Prisma ORM
+- **Database:** PostgreSQL
+- **Testing:** Vitest, React Testing Library, Supertest
+
+## Project Structure
+
+```
+hamazalo-enterprise/
+├── frontend/           # React + Vite frontend
+├── backend/            # Express.js REST API
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── routes/
+│   │   ├── utils/
+│   │   └── lib/
+│   └── prisma/
+│       └── schema.prisma
+├── documentation/
+├── package.json        # Monorepo root
+└── README.md
+```
+
+## Quick Start (Development)
+
+### Prerequisites
+- Node.js ≥ 18
+- PostgreSQL database
+- npm ≥ 9
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/fborbor242-lang/business.git
+cd business
+npm install
+```
+
+### 2. Configure backend environment
+
+```bash
+cd backend
+cp .env.example .env
+# Edit .env with your PostgreSQL credentials and generate secrets
+```
+
+### 3. Set up the database
+
+```bash
+cd backend
+npx prisma generate
+npx prisma migrate dev --name init
+# Optional: seed development data
+npx ts-node prisma/seed.ts
+```
+
+### 4. Configure frontend environment
+
+```bash
+cd frontend
+cp .env.example .env
+# VITE_API_URL=http://localhost:3001
+```
+
+### 5. Start development servers
+
+```bash
+# Terminal 1 — Backend
+cd backend && npm run dev
+
+# Terminal 2 — Frontend
+cd frontend && npm run dev
+```
+
+### 6. First-time administrator setup
+
+Visit `http://localhost:5173/setup` to create the first administrator account.
+
+Or via API:
+```bash
+curl -X POST http://localhost:3001/api/auth/setup-admin \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","email":"admin@hamazalo.com","password":"Admin@1234","firstName":"System","lastName":"Administrator"}'
+```
+
+## Running Tests
+
+```bash
+# Backend tests
+cd backend && npm test
+
+# Frontend tests
+cd frontend && npm test
+
+# Type checking
+cd backend && npx tsc --noEmit
+cd frontend && npx tsc --noEmit
+```
+
+## Production Build
+
+```bash
+# Backend
+cd backend
+npm ci
+npx prisma generate
+npm run build
+
+# Frontend
+cd frontend
+npm ci
+npm run build
+```
+
+## Deployment
+
+See `documentation/DEPLOYMENT_CONFIGURATION.md` for complete deployment instructions for Render (backend) and Vercel (frontend).
+
+## Important Business Rules
+
+### Water Sales
+- Retail: select Plastic → quantity → complete sale. Deducts from unified stock.
+- Wholesale: select Sack → Cold or Hot → quantity. Deducts plasticsPerSack × quantity from stock.
+- One unified physical water stock. Hot/cold is a sale attribute, not separate physical inventory.
+
+### Kool-Aid Production
+- Raw inventory: powder packets tracked per flavour.
+- Production batch can produce bottles AND sachets simultaneously.
+- Output stock is added to finished product inventory, not raw.
+- Actual output is recorded (not assumed from formula).
+
+### Currency Rules
+- LRD and USD balances are ALWAYS tracked separately.
+- Exchange rates are recorded with timestamps.
+- No automatic conversion — all conversions must be explicitly recorded with the rate used.
+
+### Financial Accuracy
+- All monetary calculations use Decimal.js (backend) — no floating-point arithmetic.
+- PostgreSQL stores monetary values as DECIMAL(20,4).
+- Weighted average costing applied on every stock receipt.
+
+## Default Development Credentials
+
+> ⚠️ Change these before any real use. Generated by `prisma/seed.ts`.
+
+- **Admin:** `admin` / `Admin@1234`
+- **Cashier:** `cashier1` / `Cashier@1234`
