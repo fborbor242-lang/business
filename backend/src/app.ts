@@ -38,12 +38,20 @@ app.use(helmet({
 // CORS
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:5173',
-  'https://hamazalo-enterprise.vercel.app',
+  'https://hamazalo-business-tau.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:4173',
 ];
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.some(o => origin.startsWith(o))) {
+    if (!origin) return callback(null, true);
+    // Allow any vercel.app subdomain for this project
+    if (
+      allowedOrigins.includes(origin) ||
+      origin.includes('hamazalo-business') ||
+      origin.includes('localhost')
+    ) {
       callback(null, true);
     } else {
       callback(new Error(`CORS: origin ${origin} not allowed`));
