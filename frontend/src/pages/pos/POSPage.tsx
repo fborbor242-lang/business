@@ -302,13 +302,13 @@ export default function POSPage() {
 
       {/* Cart */}
       <div className="w-80 flex-shrink-0 flex flex-col card overflow-hidden">
-        <div className="card-header flex items-center justify-between">
+        <div className="bg-cyan-500 px-4 py-3 flex items-center justify-between rounded-t-xl">
           <div className="flex items-center gap-2">
-            <ShoppingCart size={18} className="text-brand-500" />
-            <h3>Cart ({cart.length})</h3>
+            <ShoppingCart size={18} className="text-white" />
+            <h3 className="text-white font-semibold">Cart ({cart.length})</h3>
           </div>
           {cart.length > 0 && (
-            <button onClick={() => setCart([])} className="text-xs text-red-500 hover:text-red-600">Clear</button>
+            <button onClick={() => setCart([])} className="text-xs text-cyan-100 hover:text-white font-medium">Clear</button>
           )}
         </div>
 
@@ -358,10 +358,10 @@ export default function POSPage() {
         </div>
 
         {/* Totals */}
-        <div className="border-t border-slate-100 p-3 space-y-2">
+        <div className="border-t border-slate-100 p-3 space-y-2 bg-cyan-50">
           <div className="flex justify-between text-sm text-slate-600">
             <span>Subtotal</span>
-            <span>{currency === 'LRD' ? 'L$' : '$'} {subtotal.toLocaleString()}</span>
+            <span className="font-medium">{currency === 'LRD' ? 'L$' : '$'} {subtotal.toLocaleString()}</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-sm text-slate-600 w-20">Discount</span>
@@ -373,14 +373,14 @@ export default function POSPage() {
               className="input text-sm py-1 px-2"
             />
           </div>
-          <div className="flex justify-between font-bold text-lg border-t border-slate-100 pt-2">
-            <span>Total</span>
-            <span className="text-brand-600">{currency === 'LRD' ? 'L$' : '$'} {total.toLocaleString()}</span>
+          <div className="flex justify-between font-bold text-lg border-t border-cyan-200 pt-2">
+            <span className="text-cyan-700">Total</span>
+            <span className="text-cyan-600">{currency === 'LRD' ? 'L$' : '$'} {total.toLocaleString()}</span>
           </div>
           <button
             onClick={() => setCheckoutOpen(true)}
             disabled={cart.length === 0}
-            className="btn-primary w-full"
+            className="btn-cyan w-full"
           >
             Checkout
           </button>
