@@ -164,9 +164,9 @@ export default function DashboardPage() {
 
       {/* Recent sales */}
       <div className="card">
-        <div className="card-header flex items-center justify-between">
-          <h3 className="font-semibold text-navy-900">Recent Transactions</h3>
-          <span className="text-xs text-slate-400 font-normal">Last 10 transactions</span>
+        <div className="bg-cyan-500 px-6 py-4 rounded-t-xl flex items-center justify-between">
+          <h3 className="font-semibold text-white text-base">Recent Transactions</h3>
+          <span className="text-xs text-cyan-100 font-normal">Last 10 transactions</span>
         </div>
         <div className="table-container">
           <table>
