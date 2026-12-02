@@ -32,8 +32,8 @@ export default function SalesPage() {
         <h1 className="page-title">Sales History</h1>
       </div>
 
-      <div className="card">
-        <div className="card-header">
+      <div className="card" style={{ border: '2px solid #06B6D4' }}>
+        <div className="card-header" style={{ borderBottom: '2px solid #06B6D4', backgroundColor: '#ecfeff' }}>
           <div className="flex flex-wrap gap-3">
             <div className="relative flex-1 min-w-48">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />

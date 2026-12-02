@@ -53,11 +53,14 @@
   }
 
   .card {
-    @apply bg-white rounded-xl border border-slate-200 shadow-sm;
+    @apply bg-white rounded-xl shadow-sm;
+    border: 2px solid #06B6D4;
   }
 
   .card-header {
-    @apply px-6 py-4 border-b border-slate-100;
+    @apply px-6 py-4;
+    border-bottom: 2px solid #06B6D4;
+    background-color: #ecfeff;
   }
 
   .card-body {
