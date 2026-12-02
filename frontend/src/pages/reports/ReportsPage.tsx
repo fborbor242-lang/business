@@ -190,9 +190,110 @@ function ReportContent({ type, data }: { type: ReportType; data: Record<string, 
     );
   }
 
+  if (type === 'expenses') {
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <StatCard label="Total Expenses (LRD)" value={`L$ ${Number(data.totalLRD as string || 0).toLocaleString()}`} icon={<TrendingDown size={20} />} color="red" />
+          <StatCard label="Total Expenses (USD)" value={`$ ${Number(data.totalUSD as string || 0).toLocaleString()}`} icon={<TrendingDown size={20} />} color="red" />
+        </div>
+        <div className="card">
+          <div className="card-header">
+            <h3 className="font-semibold text-slate-700">Expense Records</h3>
+          </div>
+          <div className="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Currency</th>
+                  <th>Method</th>
+                  <th>Reference</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data.expenses as Array<{ id: string; expenseDate: string; category: { name: string }; description: string; amount: string; currency: string; paymentMethod: string; reference?: string }>)?.length > 0
+                  ? (data.expenses as Array<{ id: string; expenseDate: string; category: { name: string }; description: string; amount: string; currency: string; paymentMethod: string; reference?: string }>).map(e => (
+                    <tr key={e.id}>
+                      <td>{new Date(e.expenseDate).toLocaleDateString()}</td>
+                      <td><span className="badge badge-blue">{e.category?.name}</span></td>
+                      <td>{e.description}</td>
+                      <td className="font-semibold">{e.currency === 'LRD' ? 'L$' : '$'} {Number(e.amount).toLocaleString()}</td>
+                      <td>{e.currency}</td>
+                      <td>{e.paymentMethod?.replace('_', ' ')}</td>
+                      <td className="text-slate-500 text-xs">{e.reference || '—'}</td>
+                    </tr>
+                  ))
+                  : <tr><td colSpan={7} className="text-center py-8 text-slate-400">No expenses in this period</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (type === 'cashier-performance') {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h3 className="font-semibold text-slate-700">Cashier Performance</h3>
+        </div>
+        <div className="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Cashier</th>
+                <th>Transactions</th>
+                <th>Total Sales</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(data as Array<{ cashierId: string; cashier?: { firstName: string; lastName: string }; _count: number; _sum: { total: string } }>)?.length > 0
+                ? (data as Array<{ cashierId: string; cashier?: { firstName: string; lastName: string }; _count: number; _sum: { total: string } }>).map(p => (
+                  <tr key={p.cashierId}>
+                    <td className="font-medium">{p.cashier?.firstName} {p.cashier?.lastName}</td>
+                    <td>{p._count}</td>
+                    <td className="font-semibold">L$ {Number(p._sum?.total || 0).toLocaleString()}</td>
+                  </tr>
+                ))
+                : <tr><td colSpan={3} className="text-center py-8 text-slate-400">No data in this period</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+
+
+  return null;
+}({ sales }: { sales: Record<string, unknown>[] }) {
+  if (!sales?.length) return <div className="text-center text-slate-400 py-8">No sales in this period</div>;
   return (
-    <div className="card p-6">
-      <pre className="text-xs text-slate-500 overflow-auto">{JSON.stringify(data, null, 2)}</pre>
+    <div className="card">
+      <div className="table-container">
+        <table>
+          <thead><tr><th>Sale #</th><th>Date</th><th>Cashier</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+          <tbody>
+            {sales.slice(0, 50).map((s) => (
+              <tr key={s.id as string}>
+                <td className="font-mono text-xs text-brand-600">{s.saleNumber as string}</td>
+                <td>{new Date(s.saleDate as string).toLocaleDateString()}</td>
+                <td>{(s.cashier as { firstName: string })?.firstName} {(s.cashier as { lastName: string })?.lastName}</td>
+                <td>{(s.items as unknown[])?.length}</td>
+                <td>{s.currency === 'LRD' ? 'L$' : '$'} {Number(s.total).toLocaleString()}</td>
+                <td><span className={`badge ${s.paymentStatus === 'PAID' ? 'badge-green' : 'badge-yellow'}`}>{s.paymentStatus as string}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
