@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export const SITE_URL = 'https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app';
+export const SITE_URL = 'https://hamazalo-business-tau.vercel.app';
 export const SITE_NAME = 'Hamazalo Enterprise';
 
 interface BreadcrumbItem {

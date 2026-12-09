@@ -1,5 +1,5 @@
 # Hamazalo Enterprise — robots.txt
-# https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app
+# https://hamazalo-business-tau.vercel.app
 
 User-agent: *
 Allow: /
@@ -49,4 +49,4 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-Sitemap: https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app/sitemap.xml
+Sitemap: https://hamazalo-business-tau.vercel.app/sitemap.xml

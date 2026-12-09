@@ -9,8 +9,8 @@ reporting in both Liberian Dollar (LRD) and US Dollar (USD).
 
 ## Public pages
 
-- Home / Landing: https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app/
-- Login: https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app/login
+- Home / Landing: https://hamazalo-business-tau.vercel.app/
+- Login: https://hamazalo-business-tau.vercel.app/login
 
 ## Key capabilities
 

@@ -6,7 +6,7 @@
 
   <!-- Landing page -->
   <url>
-    <loc>https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app/</loc>
+    <loc>https://hamazalo-business-tau.vercel.app/</loc>
     <lastmod>2025-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
@@ -14,7 +14,7 @@
 
   <!-- Login (public, discoverable) -->
   <url>
-    <loc>https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app/login</loc>
+    <loc>https://hamazalo-business-tau.vercel.app/login</loc>
     <lastmod>2025-01-01</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
