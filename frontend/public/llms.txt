@@ -1,0 +1,38 @@
+# Hamazalo Enterprise
+
+> Online business management system for a retail and wholesale beverage shop in Liberia.
+
+Hamazalo Enterprise is a web application built for a beverage retailer and wholesaler
+at Neezoe Chinese Cold Storage Junction, Liberia. It manages point of sale, inventory,
+Kool-Aid production, customer credit, supplier purchases, cashier shifts, and financial
+reporting in both Liberian Dollar (LRD) and US Dollar (USD).
+
+## Public pages
+
+- Home / Landing: https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app/
+- Login: https://hamazalo-enterprise-okujfk779-francis-f200.vercel.app/login
+
+## Key capabilities
+
+- **Point of Sale** — retail and wholesale checkout for water and Kool-Aid products
+- **Inventory** — real-time stock with weighted average costing and low-stock alerts
+- **Kool-Aid production** — carton purchasing, production batches (bottles + sachets), finished goods tracking
+- **Customer credit** — credit sales, partial payments, customer statements
+- **Suppliers & purchases** — purchase orders, partial receiving, supplier balances
+- **Cashier shifts** — open/close with separate LRD and USD cash reconciliation
+- **Expenses** — categorized expense recording
+- **Refunds** — cashier requests with admin approval and selective restocking
+- **Reports** — sales, profit, inventory valuation, Kool-Aid, customer debts, cashier performance
+- **Audit log** — all actions logged with before/after values
+- **Dual currency** — LRD and USD tracked independently; exchange rates stored historically
+
+## Business contact
+
+- Phone: +231 886 369 536
+- Location: Neezoe Chinese Cold Storage Junction, Liberia
+- Currency: Liberian Dollar (LRD) primary, US Dollar (USD) secondary
+
+## Tech stack
+
+React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, Node.js, Express, Prisma, PostgreSQL
+Deployed on Vercel.
