@@ -273,29 +273,6 @@ function ReportContent({ type, data }: { type: ReportType; data: Record<string, 
 
 
   return null;
-}({ sales }: { sales: Record<string, unknown>[] }) {
-  if (!sales?.length) return <div className="text-center text-slate-400 py-8">No sales in this period</div>;
-  return (
-    <div className="card">
-      <div className="table-container">
-        <table>
-          <thead><tr><th>Sale #</th><th>Date</th><th>Cashier</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
-          <tbody>
-            {sales.slice(0, 50).map((s) => (
-              <tr key={s.id as string}>
-                <td className="font-mono text-xs text-brand-600">{s.saleNumber as string}</td>
-                <td>{new Date(s.saleDate as string).toLocaleDateString()}</td>
-                <td>{(s.cashier as { firstName: string })?.firstName} {(s.cashier as { lastName: string })?.lastName}</td>
-                <td>{(s.items as unknown[])?.length}</td>
-                <td>{s.currency === 'LRD' ? 'L$' : '$'} {Number(s.total).toLocaleString()}</td>
-                <td><span className={`badge ${s.paymentStatus === 'PAID' ? 'badge-green' : 'badge-yellow'}`}>{s.paymentStatus as string}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
 }
 
 function SalesTable({ sales }: { sales: Record<string, unknown>[] }) {
